@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hinduisme - Puggequiz (Kahoot-lignende)</title>
+  <style>
+    :root{
+      --bg1: #4a148c; /* dyp lilla */
+      --bg2: #1565c0; /* dyp blå */
+      --card: rgba(255,255,255,0.06);
+      --accent: #ffd54f;
+      --glass: rgba(255,255,255,0.06);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0}
+    body{
+      background: linear-gradient(135deg,var(--bg1),var(--bg2));
+      color: #fff;
+      display:flex;align-items:center;justify-content:center;
+      padding:24px;box-sizing:border-box;
+      -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    }
+    /* faint Om-symbol patterned background (SVG data URI) */
+    body::before{
+      content:"";
+      position:fixed;inset:0;opacity:0.06;pointer-events:none;mix-blend-mode:overlay;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 200 200"><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="120" fill="white" opacity="0.9">ॐ</text></svg>');
+      background-repeat: repeat; background-position:center;
+      transform: scale(1.1);
+    }
+
+    .container{width:100%;max-width:1000px;background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));border-radius:18px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.35);}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .title{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ffca28);display:grid;place-items:center;color:#000;font-weight:700}
+    h1{font-size:20px;margin:0}
+    p.lead{opacity:0.9;margin:0;font-size:13px}
+
+    .game{display:grid;grid-template-columns:1fr 320px;gap:18px}
+
+    .stage{background:var(--card);padding:20px;border-radius:12px;min-height:240px;display:flex;flex-direction:column;justify-content:space-between}
+    .question{font-size:20px;font-weight:600}
+    .timer-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+    .timer{font-weight:700}
+    .progress{height:8px;background:rgba(255,255,255,0.06);border-radius:6px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ffd17a);width:100%}
+
+    .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+    .choice{background:rgba(255,255,255,0.03);padding:14px;border-radius:10px;border:2px solid rgba(255,255,255,0.03);cursor:pointer;text-align:left;font-weight:600}
+    .choice:hover{transform:translateY(-4px);transition:transform .15s}
+    .choice.locked{cursor:default;opacity:0.7}
+    .choice.correct{background:rgba(0,150,0,0.16);border-color:rgba(0,150,0,0.35)}
+    .choice.wrong{background:rgba(180,0,0,0.12);border-color:rgba(180,0,0,0.3)}
+
+    .side{display:flex;flex-direction:column;gap:12px}
+    .card{background:var(--glass);padding:12px;border-radius:10px}
+    .stats{display:flex;gap:12px;align-items:center}
+    .big{font-size:24px;font-weight:800}
+
+    .controls{display:flex;gap:8px;margin-top:8px}
+    button{background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.12);padding:10px 12px;border-radius:8px;cursor:pointer}
+    button.primary{background:var(--accent);color:#000;border:none}
+    footer{margin-top:12px;text-align:center;font-size:13px;opacity:0.9}
+
+    /* mobile */
+    @media (max-width:900px){.game{grid-template-columns:1fr;}.side{order:2}.stage{order:1}}
+  </style>
+</head>
+<body>
+  <div class="container" role="application">
+    <header>
+      <div class="title">
+        <div class="logo">ॐ</div>
+        <div>
+          <h1>Hinduisme — Puggequiz</h1>
+          <p class="lead">Kahoot-lignende quiz for å pugge nøkkelbegreper om hinduisme.</p>
+        </div>
+      </div>
+      <div>
+        <div style="text-align:right"><strong id="playerName">Spiller</strong></div>
+      </div>
+    </header>
+
+    <main class="game">
+      <section class="stage" aria-live="polite">
+        <div>
+          <div class="question" id="question">Trykk Start for å begynne</div>
+          <div class="timer-row">
+            <div class="timer">Tid igjen: <span id="time">—</span>s</div>
+            <div style="width:60%">
+              <div class="progress" aria-hidden="true"><i id="prog" style="width:0%"></i></div>
+            </div>
+          </div>
+
+          <div class="choices" id="choices">
+            <!-- choices inserted here -->
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:13px;opacity:0.9">Spørsmål <span id="qIndex">0</span>/<span id="qTotal">0</span></div>
+          <div>
+            <button id="nextBtn" class="primary" style="display:none">Neste</button>
+            <button id="startBtn" class="primary">Start</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-size:12px;opacity:0.9">Poeng</div>
+              <div class="big" id="score">0</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:12px;opacity:0.9">Riktig</div>
+              <div class="big" id="correct">0</div>
+            </div>
+          </div>
+          <div class="controls">
+            <button id="resetBtn">Nullstill</button>
+            <button id="showKeyBtn">Vis fasit</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:13px;opacity:0.9;margin-bottom:8px">Raske tips</div>
+          <ul style="margin:0 0 0 18px;padding:0;font-size:13px">
+            <li>Trykk alternativet du tror er riktig.</li>
+            <li>Tid gir bonuser — svar raskt og riktig for mer poeng.</li>
+          </ul>
+        </div>
+
+        <div class="card" id="leaderboard">
+          <div style="font-size:13px;opacity:0.9;margin-bottom:8px">Toppliste (økende økt)</div>
+          <ol id="boardList" style="margin:0;padding-left:18px"></ol>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      Laget for læring — kopier filen til GitHub og åpne i nettleser.
+    </footer>
+  </div>
+
+  <script>
+    // Spørsmål og svar (bruker begrepene du ga + definisjoner). Norsk.
+    const QUESTIONS = [
+      {q: 'Hva betyr "Majoritetsreligion"?', a: 'Den største religionen i et land', opts: ['Den største religionen i et land','En liten religion i et land','En religion uten tilhengere','En sekt']},
+      {q: 'Hva er en "Minoritetsreligion"?', a: 'En liten religion i et land', opts: ['En liten religion i et land','Den største religionen i et land','En religions lære','En lege']},
+      {q: 'Hva beskriver begrepet "Dharma"?', a: 'At alt i verden har sin plass', opts: ['At alt i verden har sin plass','Evig gjenfødsel','Verdenssjelen','Å ødelegge']},
+      {q: 'Hva betyr "Samsara"?', a: 'Den evige gjenfødsel', opts: ['Den evige gjenfødsel','Å opprettholde verden','Sjelen din','En skapergud']},
+      {q: 'Hva er "Karma"?', a: 'At man får igjen for det man gjør', opts: ['At man får igjen for det man gjør','En gjenfødsel','En gud','Et tempel']},
+      {q: 'Hva er "Atman"?', a: 'Sjelen din', opts: ['Sjelen din','Skaperguden','En hellig bok','Et ritual']},
+      {q: 'Hva betyr "Brahman" i denne listen?', a: 'Alt i universet', opts: ['Alt i universet','Guden Shiva','En avatar','En form for bønn']},
+      {q: 'Hva er "Trimurti"?', a: 'De tre viktigste gudene. Shiva, Vishnu, Brahman', opts: ['De tre viktigste gudene. Shiva, Vishnu, Brahman','Et tempel','En bønn','En plante']},
+      {q: 'Hva betyr "Avatar" i hinduisme?', a: 'En gud som kom ned til jorda', opts: ['En gud som kom ned til jorda','En type mat','Et offer','Et instrument']},
+      {q: 'Hva er "Pudja/puja"?', a: 'En måte å be til gud', opts: ['En måte å be til gud','Et instrument','En gjenfødsel','En skapergud']},
+      {q: 'Hva betyr "Virkelighetsoppfatning" her?', a: 'Hvordan verden henger sammen', opts: ['Hvordan verden henger sammen','Hvor noe har spredt seg ut','En gud','En festival']},
+      {q: 'Hva betyr "Utbredelse"?', a: 'Hvor noe har spredt seg ut', opts: ['Hvor noe har spredt seg ut','Hvordan verden henger sammen','En skapergud','Sjelen']},
+      {q: 'Hvem er "Shiva"?', a: 'Ødeleggeren', opts: ['Ødeleggeren','Opprettholderen','Guden for visdom','Skaperen']},
+      {q: 'Hvem er "Vishnu"?', a: 'Opprettholderen', opts: ['Opprettholderen','Ødeleggeren','Guden for visdom','Sjelen']},
+      {q: 'Hvem er "Ganesha"?', a: 'Guden for visdom', opts: ['Guden for visdom','Skapergud','Verdenssjelen','En avatar']},
+      {q: 'Hvem er "Brahma"?', a: 'En skapergud', opts: ['En skapergud','Ødeleggeren','Opprettholderen','En bønn']},
+      {q: 'Hva er "Brahman" (andre linje for repetisjon)?', a: 'Verdenssjelen', opts: ['Verdenssjelen','Personlig gud','En tempelritual','Et instrument']}
+    ];
+
+    // shuffle helper
+    function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+    // app state
+    let qOrder = [];
+    let cur = 0;
+    let score = 0;
+    let correct = 0;
+    let timerInterval = null;
+    let timeLeft = 0;
+    const TIME_PER_Q = 20; // sekunder
+
+    const qIndexEl = document.getElementById('qIndex');
+    const qTotalEl = document.getElementById('qTotal');
+    const questionEl = document.getElementById('question');
+    const choicesEl = document.getElementById('choices');
+    const timeEl = document.getElementById('time');
+    const progEl = document.getElementById('prog');
+    const scoreEl = document.getElementById('score');
+    const correctEl = document.getElementById('correct');
+    const startBtn = document.getElementById('startBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const showKeyBtn = document.getElementById('showKeyBtn');
+    const boardList = document.getElementById('boardList');
+
+    function init(){
+      qOrder = QUESTIONS.map((_,i)=>i);
+      shuffle(qOrder);
+      cur = 0;score=0;correct=0;updateStats();
+      qTotalEl.textContent = qOrder.length;
+      qIndexEl.textContent = 0;
+      questionEl.textContent = 'Trykk Start for å begynne';
+      choicesEl.innerHTML = '';
+      progEl.style.width = '0%';
+      timeEl.textContent = '—';
+      nextBtn.style.display='none';
+    }
+    init();
+
+    function start(){
+      startBtn.style.display='none';
+      shuffle(qOrder);
+      cur=0;score=0;correct=0;updateStats();
+      showQuestion();
+    }
+
+    function showQuestion(){
+      const qi = qOrder[cur];
+      const Q = QUESTIONS[qi];
+      qIndexEl.textContent = cur+1;
+      questionEl.textContent = Q.q;
+      // choices
+      const opts = [...Q.opts];
+      shuffle(opts);
+      choicesEl.innerHTML = '';
+      opts.forEach(opt=>{
+        const btn = document.createElement('button');
+        btn.className = 'choice';
+        btn.textContent = opt;
+        btn.addEventListener('click',()=> selectAnswer(btn,opt,Q.a));
+        choicesEl.appendChild(btn);
+      });
+
+      timeLeft = TIME_PER_Q;
+      timeEl.textContent = timeLeft;
+      progEl.style.width = '100%';
+      nextBtn.style.display='none';
+      startTimer();
+    }
+
+    function startTimer(){
+      clearInterval(timerInterval);
+      const total = TIME_PER_Q;
+      const start = Date.now();
+      timerInterval = setInterval(()=>{
+        const elapsed = Math.floor((Date.now()-start)/1000);
+        timeLeft = total - elapsed;
+        if(timeLeft<0) timeLeft=0;
+        timeEl.textContent = timeLeft;
+        progEl.style.width = (timeLeft/total*100)+'%';
+        if(timeLeft<=0){
+          clearInterval(timerInterval);
+          revealAnswer(null);
+        }
+      },200);
+    }
+
+    function selectAnswer(btn, chosen, correctAns){
+      if(btn.classList.contains('locked')) return;
+      // lock all
+      Array.from(choicesEl.children).forEach(b=>b.classList.add('locked'));
+      clearInterval(timerInterval);
+      const isRight = chosen === correctAns;
+      revealAnswer(chosen);
+    }
+
+    function revealAnswer(chosen){
+      const qi = qOrder[cur];
+      const Q = QUESTIONS[qi];
+      Array.from(choicesEl.children).forEach(b=>{
+        if(b.textContent === Q.a){
+          b.classList.add('correct');
+        } else if (b.textContent === chosen){
+          b.classList.add('wrong');
+        }
+        b.classList.add('locked');
+      });
+
+      // score: base 1000 + timeLeft*50 for correct
+      if(chosen === Q.a){
+        const gained = 1000 + timeLeft*50;
+        score += gained;
+        correct += 1;
+      }
+      updateStats();
+
+      // show next
+      nextBtn.style.display='inline-block';
+    }
+
+    function next(){
+      cur++;
+      if(cur>=qOrder.length){
+        endGame();
+      } else {
+        showQuestion();
+      }
+    }
+
+    function endGame(){
+      questionEl.textContent = 'Ferdig! Poeng: '+score+' — Riktige: '+correct;
+      choicesEl.innerHTML = '';
+      startBtn.style.display='inline-block';
+      nextBtn.style.display='none';
+      saveToLeaderboard();
+    }
+
+    function updateStats(){
+      scoreEl.textContent = score;
+      correctEl.textContent = correct;
+    }
+
+    function reset(){
+      init();
+    }
+
+    function showKey(){
+      // vis alle spørsmål med svar i en enkel dialog
+      const lines = QUESTIONS.map((q,i)=>`${i+1}. ${q.q}\n   → ${q.a}`).join('\n\n');
+      alert('Fasit:\n\n'+lines);
+    }
+
+    // enkel lokal toppliste (session only)
+    const TOP = [];
+    function saveToLeaderboard(){
+      const name = prompt('Skriv inn navn for topplisten (valgfritt)') || 'Spiller';
+      TOP.push({name,score});
+      TOP.sort((a,b)=>b.score-a.score);
+      while(TOP.length>5) TOP.pop();
+      renderBoard();
+    }
+    function renderBoard(){
+      boardList.innerHTML = '';
+      TOP.forEach(item=>{
+        const li = document.createElement('li'); li.textContent = `${item.name} — ${item.score}`; boardList.appendChild(li);
+      });
+    }
+
+    // events
+    startBtn.addEventListener('click',start);
+    nextBtn.addEventListener('click',next);
+    resetBtn.addEventListener('click',reset);
+    showKeyBtn.addEventListener('click',showKey);
+
+    // start minimized
+    init();
+  </script>
+</body>
+</html>
